@@ -1,0 +1,53 @@
+---
+- name: Настройка локального веб-сервера
+  hosts: local
+  become: true
+
+  tasks:
+    - name: Установить Nginx
+      community.general.pacman:
+        name: nginx
+        state: present
+
+    - name: Создать каталог сайта
+      ansible.builtin.file:
+        path: /var/www/html
+        state: directory
+        mode: "0755"
+
+    - name: Разместить главную страницу
+      ansible.builtin.copy:
+        dest: /var/www/html/index.html
+        content: "<h1>Инфраструктура настроена через Ansible (IaC)</h1>\n"
+        mode: "0644"
+
+    - name: Настроить локальный доступ к сайту
+      ansible.builtin.copy:
+        dest: /etc/nginx/nginx.conf
+        backup: true
+        mode: "0644"
+        validate: /usr/bin/nginx -t -c %s
+        content: |
+          events {}
+          http {
+              server {
+                  listen 127.0.0.1:80;
+                  listen [::1]:80;
+                  root /var/www/html;
+                  index index.html;
+                  charset utf-8;
+              }
+          }
+      notify: Перезагрузить конфигурацию Nginx
+
+    - name: Запустить Nginx и включить автозапуск
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Перезагрузить конфигурацию Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

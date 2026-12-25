@@ -39,3 +39,13 @@ jobs:
           docker run -d -p 127.0.0.1:8080:8080 --name test_app my-app:${{ github.sha }}
           trap 'docker rm -f test_app' EXIT
           curl --fail --retry 5 --retry-all-errors --retry-delay 1 http://localhost:8080
+
+  ansible-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Install Ansible
+        run: python3 -m pip install ansible ansible-lint
+      - name: Run Ansible Lint
+        run: ansible-lint ansible_iac/setup_env.yml
